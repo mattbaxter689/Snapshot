@@ -5,7 +5,8 @@ use snapshot::{
 };
 use std::path::{Path, PathBuf};
 
-fn main() {
+#[tokio::main]
+async fn main() {
     match Cli::parse().command {
         Command::Ingest { config, file } => {
             if let Err(e) = run_ingest(&config, file) {
