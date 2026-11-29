@@ -35,7 +35,6 @@ struct Prepared {
     cfg: FeatureSetConfig,
     spec: TableSpec,
     plan: Plan,
-    ctx: SessionContext,
 }
 
 struct Inputs {
@@ -96,12 +95,7 @@ async fn prepare(contract: &Path, file: &Path) -> Result<Prepared> {
     spec.load(&ctx).await?;
     let plan = Plan::build(&cfg, &spec, hash, spec.fingerprint()?)?;
     verify_sql(&ctx, &plan.sql, &plan.expected_columns).await?;
-    Ok(Prepared {
-        cfg,
-        spec,
-        plan,
-        ctx,
-    })
+    Ok(Prepared { cfg, spec, plan })
 }
 
 ///`plan`: build, show everything (including SQL), save. Nothing is executed
@@ -241,17 +235,16 @@ fn evaluate(
             failures.push("file has no rows".to_string());
             None
         };
-        if let Some(r) = null_ratio {
-            if r > max_ratio {
-                failures.push(format!("null_ratio {r:.4} > max {max_ratio}"));
-            }
+        if let Some(r) = null_ratio
+            && r > max_ratio
+        {
+            failures.push(format!("null_ratio {r:.4} > max {max_ratio}"));
         }
-        if let Some(n) = oob {
-            if n > 0 {
-                failures.push(format!("{n} out-of-bounds values"));
-            }
+        if let Some(n) = oob
+            && n > 0
+        {
+            failures.push(format!("{n} out-of-bounds values"));
         }
-
         out.push(FeatureResult {
             feature_set: cfg.feature_set.name.clone(),
             table: table.to_string(),

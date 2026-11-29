@@ -20,7 +20,7 @@ const FORBIDDEN_KEYWORDS: [Keyword; 7] = [
 
 /// Parse a sql_expr, enforcing all safety checks. Every other function does through here
 pub fn parse(sql: &str) -> Result<Expr> {
-    check_tokens(&sql)?;
+    check_tokens(sql)?;
 
     let mut parser = Parser::new(&GenericDialect {}).try_with_sql(sql)?;
     let expr = parser.parse_expr()?;
@@ -53,10 +53,10 @@ pub fn extract_required_columns(sql_expr: &str) -> Result<Vec<String>> {
             _ => None,
         };
 
-        if let Some(n) = name {
-            if !cols.contains(&n) {
-                cols.push(n);
-            }
+        if let Some(n) = name
+            && !cols.contains(&n)
+        {
+            cols.push(n);
         }
         ControlFlow::<()>::Continue(())
     });
