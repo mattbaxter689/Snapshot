@@ -1,22 +1,47 @@
+use anyhow::Result;
 use clap::Parser;
 use snapshot::cli::{Cli, Command};
 use snapshot::command;
+use snapshot::db::Db;
 use std::process::ExitCode;
 
-#[tokio::main]
-async fn main() -> ExitCode {
-    let cli = Cli::parse();
-    let result = match cli.command {
+async fn run(cli: Cli) -> Result<bool> {
+    match cli.command {
         Command::Plan { file, contract } => command::plan(&contract, &file).await.map(|_| true),
         Command::Validate {
             file,
             contract,
             show_sql,
-        } => command::validate(&contract, &file, show_sql).await,
-        Command::Execute { file, contract } => command::execute(&contract, &file).await,
-    };
+        } => {
+            let db = Db::connect(&cli.db).await?;
+            command::validate(&contract, &file, show_sql, &db).await
+        }
+        Command::Execute { file, contract } => {
+            let db = Db::connect(&cli.db).await?;
+            command::execute(&contract, &file, &db).await
+        }
+        Command::Status { feature_set, as_of } => {
+            let db = Db::connect(&cli.db).await?;
+            command::status(&db, feature_set.as_deref(), as_of.as_deref())
+                .await
+                .map(|_| true)
+        }
+        Command::History {
+            feature_set,
+            feature,
+            limit,
+        } => {
+            let db = Db::connect(&cli.db).await?;
+            command::history(&db, &feature_set, feature.as_deref(), limit)
+                .await
+                .map(|_| true)
+        }
+    }
+}
 
-    match result {
+#[tokio::main]
+async fn main() -> ExitCode {
+    match run(Cli::parse()).await {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1), // rules failed
         Err(e) => {

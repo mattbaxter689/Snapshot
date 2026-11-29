@@ -31,14 +31,31 @@ snapshot <COMMAND> <FILE> -c <CONTRACT>
 | `plan` | Builds the plan, verifies the SQL with a dry run, prints the plan and SQL, and saves it to `.plans/`. Nothing is executed against the data. |
 | `validate` | Loads the saved plan, checks it isn't stale, re-verifies the SQL, runs the query and prints the results. Add `--show-sql` to print the SQL first. |
 | `execute` | `plan` followed by `validate` in one command. |
+| `status [--feature-set <NAME>] [--as-of <TIMESTAMP>]` | Shows the stored state per feature. Without options it shows the latest state of every feature set. With `--as-of` it shows the results of the last run at or before that time (requires `--feature-set`). |
+| `history <FEATURE_SET> [--feature <NAME>] [--limit <N>]` | Shows every stored result for a feature set, newest first. `--limit` defaults to 20. |
+ 
+`--db` sets the database file and applies to every command. It defaults to `snapshot.db` in the current directory, and the file and schema are created on first use.
  
 ```bash
 # Review first, then run
-cargo run --release -- plan sample_data/batch_1.parquet -c sample_data/batch_1.toml
-cargo run --release -- validate sample_data/batch_1.parquet -c sample_data/batch_1.toml
+snapshot plan sample_data/batch_1.parquet -c sample_data/batch_1.toml
+snapshot validate sample_data/batch_1.parquet -c sample_data/batch_1.toml
  
 # Or do both at once
-cargo run --release -- execute sample_data/batch_1.parquet -c sample_data/batch_1.toml
+snapshot execute sample_data/batch_1.parquet -c sample_data/batch_1.toml
+
+# Current state of everything, or one feature set
+snapshot status
+snapshot status --feature-set service_health
+ 
+# What did service_health look like at a given moment?
+snapshot status --feature-set service_health --as-of 2026-11-29T12:00:00Z
+ 
+# How has one feature changed over time?
+snapshot history service_health --feature error_rate --limit 10
+ 
+# Use a different database
+snapshot --db ./data/runs.db status
 ```
  
 Run `plan` and `validate` from the same directory, since the plan cache (`.plans/`) is created relative to the working directory.
@@ -128,24 +145,46 @@ A feature fails if:
 - it has any out-of-bounds values
 - the file has no rows
 
+## Stored data
+ 
+Each `validate` or `execute` run is written to SQLite in a single transaction, using sqlx. The schema is in `migrations/0001_init.sql` and is applied automatically when the database is opened.
+ 
+| Table | Contents |
+| --- | --- |
+| `runs` | One row per run, never updated: timestamp (UTC), feature set, data file, file size and modified time, contract hash, the full contract TOML, the SQL, total rows and overall pass/fail. |
+| `feature_results` | One row per feature per run, never updated: counts, ratios, pass/fail and failure reasons. |
+| `feature_latest` | The current state: exactly one row per feature per feature set, upserted on every run. Features removed from the contract are dropped from this table on the next run. |
+ 
+`runs` and `feature_results` are the point-in-time record. Because each run stores the contract text, you can see which rules applied when a result was recorded. `status` reads `feature_latest`, `status --as-of` reads the history tables, and `history` lists the history rows directly.
+ 
+Failed rule checks are recorded as well (exit code 1). Runs that couldn't execute at all (exit code 2) are not.
+ 
+### Schema changes
+ 
+Add a new numbered file such as `migrations/0002_add_something.sql` rather than editing `0001`. sqlx checks the checksum of every applied migration and refuses to start if one has changed.
+ 
 ## Things to know
  
 - **NULL inputs to `sql_expr`.** In the `error_rate` example above, a NULL `request_count` makes the CASE return NULL (`NULL = 0` is not true, so it takes the ELSE branch). With `max_null_ratio = 0.0`, a single such row fails the feature.
 - **One plan per feature set.** The plan is cached under the feature set name. Running `plan` on one file and `validate` on another with the same contract reports a stale plan.
 - **Feature set names become file names** in `.plans/`, so avoid `/` and `\` in `feature_set.name`.
 - **Stale detection is cheap.** It uses file size and modified time, not a content hash.
+- **`--as-of` compares timestamps as text.** Use a full ISO 8601 timestamp such as `2026-11-29T12:00:00Z`. A bare date sorts before any run on that day.
+- **Git.** Add `snapshot.db*` and `.plans/` to `.gitignore`. SQLite's WAL mode also creates `-wal` and `-shm` files next to the database.
 ## Project layout
  
 ```
+migrations/
+  0001_init.sql   SQLite schema (runs, feature_results, feature_latest)
 src/
-  lib.rs        module declarations
-  main.rs       clap CLI: plan | validate | execute
-  config/       contract types and validation
-  sql_verify/   SQL parsing and column extraction
-  spec.rs       TableSpec: file format, required columns, table registration, fingerprint
-  plan.rs       Plan, SQL generation, expected output columns
-  cache.rs      PlanCache: save / load / clear
-  command.rs   plan(), validate(), execute(), SQL verification, evaluation, FeatureResult
-  report.rs     comfy-table output
+  lib.rs          module declarations
+  main.rs         clap CLI: plan | validate | execute | status | history
+  config/         contract types and validation
+  sql_verify/     SQL parsing and column extraction
+  spec.rs         TableSpec: file format, required columns, table registration, fingerprint
+  plan.rs         Plan, SQL generation, expected output columns
+  cache.rs        PlanCache: save / load / clear
+  db.rs           sqlx + SQLite: migrations, record_run, latest, as_of, history
+  commands.rs     plan(), validate(), execute(), status(), history(), evaluation, FeatureResult
+  report.rs       comfy-table output
 ```
- 
