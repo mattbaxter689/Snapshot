@@ -145,7 +145,7 @@ src/
   spec.rs       TableSpec: file format, required columns, table registration, fingerprint
   plan.rs       Plan, SQL generation, expected output columns
   cache.rs      PlanCache: save / load / clear
-  commands.rs   plan(), validate(), execute(), SQL verification, evaluation, FeatureResult
+  command.rs   plan(), validate(), execute(), SQL verification, evaluation, FeatureResult
   report.rs     comfy-table output
 ```
  
