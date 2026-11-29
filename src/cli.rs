@@ -15,24 +15,27 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Run the full data checks and save the information
-    Ingest {
-        /// The config file for the respective data being tested
-        #[arg(long, short, default_value = "features.toml")]
-        config: PathBuf,
-
-        /// The file to be tested. Either parquet of CSV
-        #[arg(long, short, default_value = "data.parqut")]
+    /// Build and verify the plan, show it with its SQL, and save it (nothing is executed)
+    Plan {
+        /// Data file (.parquet or .csv)
         file: PathBuf,
+        /// Contract TOML
+        #[arg(short, long)]
+        contract: PathBuf,
     },
-
-    /// Infer an auto TOML schema based on data supplied
-    Infer {
-        /// The path to the config file for the respective data being tested
-        #[arg(long, short, default_value = "features.toml")]
-        config: PathBuf,
+    /// Run a previously saved plan (errors if the plan is missing or stale)
+    Validate {
+        file: PathBuf,
+        #[arg(short, long)]
+        contract: PathBuf,
+        /// Also print the SQL before running
+        #[arg(long)]
+        show_sql: bool,
     },
-
-    /// Create the plan and verify with the user to ensure correctness
-    Plan {},
+    /// Plan, then validate: build, show and save the plan, then run it from the cache
+    Execute {
+        file: PathBuf,
+        #[arg(short, long)]
+        contract: PathBuf,
+    },
 }

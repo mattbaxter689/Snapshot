@@ -55,8 +55,12 @@ impl TableSpec {
         })
     }
 
+    pub fn table_name(&self) -> &str {
+        &self.name
+    }
+
     fn table_ref(&self) -> TableReference {
-        TableReference::bare(self.name.clone())
+        TableReference::bare(self.table_name().to_string())
     }
 
     pub async fn load(&self, ctx: &SessionContext) -> Result<()> {

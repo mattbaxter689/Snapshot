@@ -1,7 +1,6 @@
 use std::{fs, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
-use datafusion::parquet::basic;
 
 use crate::plan::Plan;
 

@@ -103,12 +103,12 @@ impl Plan {
         let sql = format!(
             "WITH feat AS (\n  SELECT\n{}\n  FROM {}\n)\nSELECT\n  {}\nFROM feat",
             feat_cols.join(",\n"),
-            quote_ident(&spec.file_name),
+            quote_ident(&spec.table_name()),
             aggs.join(",\n  ")
         );
 
         Ok(Self {
-            table: spec.file_name.clone(),
+            table: spec.table_name().to_string(),
             contract_hash,
             file_fingerprint,
             sql,
