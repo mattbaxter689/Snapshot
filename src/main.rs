@@ -1,31 +1,27 @@
 use clap::Parser;
-use snapshot::{
-    cli::{Cli, Command},
-    config::{feature_config::FeatureSetConfig, table_spec::TableSpec},
-};
-use std::path::{Path, PathBuf};
+use snapshot::cli::{Cli, Command};
+use snapshot::command;
+use std::process::ExitCode;
 
-fn main() {
-    match Cli::parse().command {
-        Command::Ingest { config, file } => {
-            if let Err(e) = run_ingest(&config, file) {
-                eprintln!("Error: {e:?}"); // {:?} prints the full anyhow context chain
-                std::process::exit(1);
-            };
+#[tokio::main]
+async fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let result = match cli.command {
+        Command::Plan { file, contract } => command::plan(&contract, &file).await.map(|_| true),
+        Command::Validate {
+            file,
+            contract,
+            show_sql,
+        } => command::validate(&contract, &file, show_sql).await,
+        Command::Execute { file, contract } => command::execute(&contract, &file).await,
+    };
+
+    match result {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1), // rules failed
+        Err(e) => {
+            eprintln!("Error: {e:#}");
+            ExitCode::from(2) // couldn't run
         }
-        Command::Infer { config } => println!("config loc {}", config.display()),
-        Command::Plan {} => todo!(),
     }
-}
-
-fn run_ingest(config_path: &Path, file: PathBuf) -> anyhow::Result<()> {
-    let cfg = FeatureSetConfig::load(config_path)?;
-    println!("config loaded: {} features to check", cfg.features.len());
-
-    let table_spec = TableSpec::new(&cfg, file)?;
-    println!("Using file path: {}", table_spec.file_name);
-    println!("Required columns: {:?}", table_spec.required_columns);
-
-    // next: register the table with DataFusion using table_spec.file_path / table_spec.format
-    Ok(())
 }
