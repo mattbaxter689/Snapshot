@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 use crate::cache::PlanCache;
 use crate::config::feature_config::FeatureSetConfig;
 use crate::config::table_spec::TableSpec;
+use crate::db::{Db, RunRecord};
 use crate::plan::{Plan, TOTAL_ROWS, has_bounds, nulls_col, oob_col};
 use crate::report;
 
@@ -37,7 +38,15 @@ struct Prepared {
     ctx: SessionContext,
 }
 
-fn load_inputs(contract: &Path, file: &Path) -> Result<(FeatureSetConfig, TableSpec, String)> {
+struct Inputs {
+    cfg: FeatureSetConfig,
+    spec: TableSpec,
+    hash: String,
+    /// Raw contract text, stored with each run so the rules in force are recoverable.
+    text: String,
+}
+
+fn load_inputs(contract: &Path, file: &Path) -> Result<Inputs> {
     let text = fs::read_to_string(contract)
         .with_context(|| format!("Reading contract {}", contract.display()))?;
     let hash: String = Sha256::digest(text.as_bytes())
@@ -48,7 +57,12 @@ fn load_inputs(contract: &Path, file: &Path) -> Result<(FeatureSetConfig, TableS
         .with_context(|| format!("in config {}", contract.display()))?;
     let spec = TableSpec::new(&cfg, PathBuf::from(file))?;
 
-    Ok((cfg, spec, hash))
+    Ok(Inputs {
+        cfg,
+        spec,
+        hash,
+        text,
+    })
 }
 
 /// Datafusion parses and analyzes the SQL (no execution) and the output
@@ -75,7 +89,9 @@ async fn verify_sql(ctx: &SessionContext, sql: &str, expected: &[String]) -> Res
 
 /// Load, register, build, and verify. Any failur means nothing is shown or saved
 async fn prepare(contract: &Path, file: &Path) -> Result<Prepared> {
-    let (cfg, spec, hash) = load_inputs(contract, file)?;
+    let Inputs {
+        cfg, spec, hash, ..
+    } = load_inputs(contract, file)?;
     let ctx = SessionContext::new();
     spec.load(&ctx).await?;
     let plan = Plan::build(&cfg, &spec, hash, spec.fingerprint()?)?;
@@ -101,16 +117,21 @@ pub async fn plan(contract: &Path, file: &Path) -> Result<()> {
 /// shown and saved, then loaded back from the cache, checked for staleness,
 /// re-verified and run, exactly as if the two commands were run back to back.
 /// Returns Ok(true) if every feature passed.
-pub async fn execute(contract: &Path, file: &Path) -> Result<bool> {
+pub async fn execute(contract: &Path, file: &Path, db: &Db) -> Result<bool> {
     plan(contract, file).await?;
-    validate(contract, file, false).await // SQL was already shown by `plan`
+    validate(contract, file, false, db).await // SQL was already shown by `plan`
 }
 
-/// `validate`: run a previously saved plan.
-pub async fn validate(contract: &Path, file: &Path, show_sql: bool) -> Result<bool> {
-    let (cfg, spec, hash) = load_inputs(contract, file)?;
+/// `validate`: run a previously saved plan, then record the run in the database.
+pub async fn validate(contract: &Path, file: &Path, show_sql: bool, db: &Db) -> Result<bool> {
+    let Inputs {
+        cfg,
+        spec,
+        hash,
+        text,
+    } = load_inputs(contract, file)?;
 
-    let plan = PlanCache::default().load(&spec.table_name())?;
+    let plan = PlanCache::default().load(spec.table_name())?;
     if !plan.matches(&hash, &spec.fingerprint()?) {
         bail!("Plan is stale (contract or data file changed). Re-run `plan`.");
     }
@@ -122,19 +143,64 @@ pub async fn validate(contract: &Path, file: &Path, show_sql: bool) -> Result<bo
     if show_sql {
         report::print_sql(&plan.sql);
     }
-    run(&cfg, &plan, &ctx).await
+
+    let results = run_query(&cfg, &plan, &ctx).await?;
+    report::print_results(&results);
+
+    let data_file = spec.file_path.display().to_string();
+    let run = RunRecord {
+        feature_set: &spec.name,
+        table_name: spec.table_name(),
+        data_file: &data_file,
+        file_size: plan.file_fingerprint.size,
+        file_modified_ns: plan.file_fingerprint.modified_ns,
+        contract_hash: &plan.contract_hash,
+        contract_toml: &text,
+        query_sql: &plan.sql,
+    };
+    let run_id = db.record_run(&run, &results).await?;
+    println!("Recorded run #{run_id}");
+
+    Ok(results.iter().all(|r| r.passed))
 }
 
-async fn run(cfg: &FeatureSetConfig, plan: &Plan, ctx: &SessionContext) -> Result<bool> {
+/// `status`: current state per feature, or the state as of a point in time.
+pub async fn status(db: &Db, feature_set: Option<&str>, as_of: Option<&str>) -> Result<()> {
+    let (title, rows) = match (feature_set, as_of) {
+        (Some(fs), Some(ts)) => (format!("AS OF {ts}"), db.as_of(fs, ts).await?),
+        (None, Some(_)) => bail!("--as-of requires --feature-set"),
+        (fs, None) => ("LATEST".to_string(), db.latest(fs).await?),
+    };
+    if rows.is_empty() {
+        println!("No stored results.");
+        return Ok(());
+    }
+    report::print_stored(&title, &rows);
+    Ok(())
+}
+
+/// `history`: every stored result for a feature set, newest first.
+pub async fn history(db: &Db, feature_set: &str, feature: Option<&str>, limit: i64) -> Result<()> {
+    let rows = db.history(feature_set, feature, limit).await?;
+    if rows.is_empty() {
+        println!("No stored results.");
+        return Ok(());
+    }
+    report::print_stored("HISTORY", &rows);
+    Ok(())
+}
+
+async fn run_query(
+    cfg: &FeatureSetConfig,
+    plan: &Plan,
+    ctx: &SessionContext,
+) -> Result<Vec<FeatureResult>> {
     let batches = ctx.sql(&plan.sql).await?.collect().await?;
     let batch = batches
         .iter()
         .find(|b| b.num_rows() > 0)
         .context("Validation query returned no rows")?;
-
-    let results = evaluate(cfg, &plan.table, batch)?;
-    report::print_results(&results);
-    Ok(results.iter().all(|r| r.passed))
+    evaluate(cfg, &plan.table, batch)
 }
 
 fn count(batch: &RecordBatch, col: &str) -> Result<i64> {

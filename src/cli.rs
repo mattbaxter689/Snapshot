@@ -9,6 +9,10 @@ use clap::{Parser, Subcommand};
     about = "Data transformation validation CLI audit"
 )]
 pub struct Cli {
+    /// SQLite database that stores each run
+    #[arg(long, global = true, default_value = "snapshot.db")]
+    pub db: PathBuf,
+
     #[command(subcommand)]
     pub command: Command,
 }
@@ -37,5 +41,21 @@ pub enum Command {
         file: PathBuf,
         #[arg(short, long)]
         contract: PathBuf,
+    },
+    /// Show the current stored state per feature, or the state as of a point in time
+    Status {
+        #[arg(long)]
+        feature_set: Option<String>,
+        /// ISO 8601 timestamp, e.g. 2026-11-29T12:00:00Z (needs --feature-set)
+        #[arg(long, requires = "feature_set")]
+        as_of: Option<String>,
+    },
+    /// Show every stored result for a feature set, newest first
+    History {
+        feature_set: String,
+        #[arg(long)]
+        feature: Option<String>,
+        #[arg(long, default_value_t = 20)]
+        limit: i64,
     },
 }

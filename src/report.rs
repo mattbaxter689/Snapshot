@@ -7,6 +7,7 @@ use comfy_table::{Attribute, Cell, CellAlignment, Color, ContentArrangement, Tab
 use crate::command::FeatureResult;
 use crate::config::feature_config::{FeatureRule, FeatureSetConfig};
 use crate::config::table_spec::TableSpec;
+use crate::db::StoredResult;
 use crate::plan::Plan;
 
 fn new_table(arrangement: ContentArrangement) -> Table {
@@ -150,4 +151,49 @@ pub fn print_results(results: &[FeatureResult]) {
 
     let passed = results.iter().filter(|r| r.passed).count();
     println!("{passed}/{} features passed", results.len());
+}
+
+/// Results read back from the database (latest, as-of, or history).
+pub fn print_stored(title: &str, rows: &[StoredResult]) {
+    println!("\n{title}");
+    let mut t = new_table(ContentArrangement::Dynamic);
+    t.set_header(header(&[
+        "Ran at",
+        "Run",
+        "Feature set",
+        "Feature",
+        "Rows",
+        "Nulls",
+        "Null ratio",
+        "Max ratio",
+        "Out of bounds",
+        "Status",
+        "Reason",
+    ]));
+
+    for r in rows {
+        let status = if r.passed {
+            Cell::new("PASS").fg(Color::Green)
+        } else {
+            Cell::new("FAIL").fg(Color::Red)
+        }
+        .add_attribute(Attribute::Bold);
+
+        t.add_row(vec![
+            Cell::new(&r.ran_at),
+            Cell::new(r.run_id).set_alignment(CellAlignment::Right),
+            Cell::new(&r.feature_set),
+            Cell::new(&r.feature),
+            Cell::new(r.total_rows).set_alignment(CellAlignment::Right),
+            Cell::new(r.null_count).set_alignment(CellAlignment::Right),
+            Cell::new(r.null_ratio.map_or("-".to_string(), |v| format!("{v:.4}")))
+                .set_alignment(CellAlignment::Right),
+            Cell::new(r.max_null_ratio).set_alignment(CellAlignment::Right),
+            Cell::new(r.out_of_bounds.map_or("-".to_string(), |v| v.to_string()))
+                .set_alignment(CellAlignment::Right),
+            status,
+            Cell::new(&r.failures),
+        ]);
+    }
+    println!("{t}");
 }
