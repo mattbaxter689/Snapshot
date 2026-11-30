@@ -9,6 +9,7 @@ When all of the above happens. We will also include:
 # Snapshot
  
 Snapshot is a command-line tool that checks a data file (Parquet or CSV) against a feature contract written in TOML. For each feature it checks the null ratio and, optionally, min/max bounds. All checks run in a single DataFusion query, with one scan of the file and one row back.
+The same data is available over a read-only HTTP API to keep things simple
  
 ## Build
  
@@ -33,6 +34,7 @@ snapshot <COMMAND> <FILE> -c <CONTRACT>
 | `execute` | `plan` followed by `validate` in one command. |
 | `status [--feature-set <NAME>] [--as-of <TIMESTAMP>]` | Shows the stored state per feature. Without options it shows the latest state of every feature set. With `--as-of` it shows the results of the last run at or before that time (requires `--feature-set`). |
 | `history <FEATURE_SET> [--feature <NAME>] [--limit <N>]` | Shows every stored result for a feature set, newest first. `--limit` defaults to 20. |
+| `serve [--addr <ADDR>]` | Starts a read-only HTTP API over the stored results. Defaults to `127.0.0.1:3000`. Stops on Ctrl-C or SIGTERM. |
  
 `--db` sets the database file and applies to every command. It defaults to `snapshot.db` in the current directory, and the file and schema are created on first use.
  
@@ -56,6 +58,10 @@ snapshot history service_health --feature error_rate --limit 10
  
 # Use a different database
 snapshot --db ./data/runs.db status
+
+# Serve the stored data over HTTP
+snapshot serve
+snapshot serve --addr 0.0.0.0:8080
 ```
  
 Run `plan` and `validate` from the same directory, since the plan cache (`.plans/`) is created relative to the working directory.
@@ -64,7 +70,7 @@ Run `plan` and `validate` from the same directory, since the plan cache (`.plans
  
 | Code | Meaning |
 | --- | --- |
-| `0` | All rules passed |
+| `0` | All rules passed, a read-only command succeeded, or the server shut down cleanly |
 | `1` | One or more rules failed |
 | `2` | Could not run (bad config, missing columns, SQL error, missing or stale plan) |
  
@@ -162,6 +168,33 @@ Failed rule checks are recorded as well (exit code 1). Runs that couldn't execut
 ### Schema changes
  
 Add a new numbered file such as `migrations/0002_add_something.sql` rather than editing `0001`. sqlx checks the checksum of every applied migration and refuses to start if one has changed.
+
+## HTTP API
+ 
+`snapshot serve` exposes the stored data as JSON. It only reads: results are still written by `validate` and `execute`, and it uses the same `--db` file. Because the database runs in WAL mode, you can keep the server running while `execute` writes new runs, and the server sees them as soon as they are committed.
+ 
+| Method and path | Returns |
+| --- | --- |
+| `GET /health` | `{"status":"ok"}` |
+| `GET /feature-sets` | Each feature set with its run count and most recent run (id, time, pass/fail) |
+| `GET /status` | Latest state of every feature in every feature set |
+| `GET /feature-sets/{name}/status` | Latest state for one feature set. Add `?as_of=<TIMESTAMP>` for a point in time. |
+| `GET /feature-sets/{name}/history` | Stored results, newest first. Options: `?feature=<NAME>` and `?limit=<N>` (default 20, clamped to 1 to 1000). |
+| `GET /runs/{id}` | One run with its contract TOML, SQL, file info and per-feature results |
+ 
+```bash
+curl localhost:3000/feature-sets
+curl "localhost:3000/feature-sets/service_health/status?as_of=2026-11-29T12:00:00Z"
+curl "localhost:3000/feature-sets/service_health/history?feature=error_rate&limit=10"
+curl localhost:3000/runs/1
+```
+ 
+Errors are JSON, such as `{"error":"run 42 not found"}`. A missing run, or a feature set with no stored results on `/status`, returns 404. `/history` returns an empty list instead. Database failures return a generic 500, and the details go to the server's stderr.
+ 
+**Stopping the server.** Press Ctrl-C in the terminal, or send SIGTERM (`kill <pid>`, `docker stop`, systemd). In-flight requests are allowed to finish, then the process exits with code 0.
+ 
+**Security.** There is no authentication, and `/runs/{id}` returns the contract text, the SQL and the data file path. The default address `127.0.0.1` keeps the server local. If you bind `0.0.0.0`, put it behind something that handles authentication. There is no CORS support, so a browser app on another origin is blocked unless you add it.
+
  
 ## Things to know
  
@@ -171,20 +204,4 @@ Add a new numbered file such as `migrations/0002_add_something.sql` rather than 
 - **Stale detection is cheap.** It uses file size and modified time, not a content hash.
 - **`--as-of` compares timestamps as text.** Use a full ISO 8601 timestamp such as `2026-11-29T12:00:00Z`. A bare date sorts before any run on that day.
 - **Git.** Add `snapshot.db*` and `.plans/` to `.gitignore`. SQLite's WAL mode also creates `-wal` and `-shm` files next to the database.
-## Project layout
- 
-```
-migrations/
-  0001_init.sql   SQLite schema (runs, feature_results, feature_latest)
-src/
-  lib.rs          module declarations
-  main.rs         clap CLI: plan | validate | execute | status | history
-  config/         contract types and validation
-  sql_verify/     SQL parsing and column extraction
-  spec.rs         TableSpec: file format, required columns, table registration, fingerprint
-  plan.rs         Plan, SQL generation, expected output columns
-  cache.rs        PlanCache: save / load / clear
-  db.rs           sqlx + SQLite: migrations, record_run, latest, as_of, history
-  commands.rs     plan(), validate(), execute(), status(), history(), evaluation, FeatureResult
-  report.rs       comfy-table output
-```
+
