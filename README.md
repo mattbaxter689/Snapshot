@@ -1,12 +1,4 @@
 # Snapshot
-
-## Defined as Complete V1
-When all of the above happens. We will also include:
-- Sqlx to store the results of the check to a sqlite database, allowing for point in time correctness snapshots of data checks
-- simple API to serve the data quality checks for the respective files available
-- All components above are able to process the good and bad example files in the application
-
-# Snapshot
  
 Snapshot is a command-line tool that checks a data file (Parquet or CSV) against a feature contract written in TOML. For each feature it checks the null ratio and, optionally, min/max bounds. All checks run in a single DataFusion query, with one scan of the file and one row back.
 The same data is available over a read-only HTTP API to keep things simple
@@ -204,4 +196,10 @@ Errors are JSON, such as `{"error":"run 42 not found"}`. A missing run, or a fea
 - **Stale detection is cheap.** It uses file size and modified time, not a content hash.
 - **`--as-of` compares timestamps as text.** Use a full ISO 8601 timestamp such as `2026-11-29T12:00:00Z`. A bare date sorts before any run on that day.
 - **Git.** Add `snapshot.db*` and `.plans/` to `.gitignore`. SQLite's WAL mode also creates `-wal` and `-shm` files next to the database.
+
+
+## Future development updates:
+- [ ] Add rig-core for a simple agentic approach to loading and reading contract information in the plan, or to create simple toml files for the contracts based on the data
+- [ ] Organize the API file into a crate and hold the information there to serve the API
+- [ ] Deploy via a simple docker compose file, employing postgres for the database rather than sqlite
 
