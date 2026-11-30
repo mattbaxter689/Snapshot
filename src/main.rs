@@ -36,6 +36,9 @@ async fn run(cli: Cli) -> Result<bool> {
                 .await
                 .map(|_| true)
         }
+        Command::Serve { addr } => {
+            let db = Db::connect(&cli.db).await?;
+        }
     }
 }
 

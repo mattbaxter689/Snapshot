@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use datafusion::sql;
 use serde::Serialize;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 use sqlx::{FromRow, SqlitePool};
@@ -35,6 +36,39 @@ pub struct StoredResult {
     pub failures: String,
 }
 
+#[derive(Debug, Clone, FromRow, Serialize)]
+pub struct FeatureSetSummary {
+    pub feature_set: String,
+    pub run_count: i64,
+    pub last_run_id: i64,
+    pub last_run_at: String,
+    pub last_passed: bool,
+}
+
+#[derive(Debug, Clone, FromRow, Serialize)]
+pub struct RunRow {
+    pub id: i64,
+    pub started_at: String,
+    pub feature_set: String,
+    pub table_name: String,
+    pub data_file: String,
+    pub file_size: i64,
+    pub file_modified_ns: i64,
+    pub contract_hash: String,
+    pub contract_toml: String,
+    pub query_sql: String,
+    pub total_rows: i64,
+    pub passed: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct RunDetail {
+    #[serde(flatten)]
+    pub run: RunRow,
+    pub results: Vec<StoredResult>,
+}
+
+#[derive(Clone)]
 pub struct Db {
     pool: SqlitePool,
 }
@@ -211,5 +245,57 @@ impl Db {
         .fetch_all(&self.pool)
         .await
         .context("Loading history")
+    }
+
+    pub async fn feature_sets(&self) -> Result<Vec<FeatureSetSummary>> {
+        sqlx::query_as::<_, FeatureSetSummary>(
+            "SELECT r.feature_set AS feature_set, \
+                COUNT(*) AS run_count, \
+                l.id AS last_run_id, \
+                l.started_at AS last_run_at, \
+                l.passed AS last_passed \
+         FROM runs r \
+         JOIN runs l ON l.id = (SELECT id FROM runs \
+                                WHERE feature_set = r.feature_set \
+                                ORDER BY started_at DESC, id DESC LIMIT 1) \
+         GROUP BY r.feature_set \
+         ORDER BY r.feature_set",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .context("Loading feature sets")
+    }
+
+    /// One run with its contract, SQL, and per-feature results
+    pub async fn run(&self, run_id: i64) -> Result<Option<RunDetail>> {
+        let run = sqlx::query_as::<_, RunRow>(
+            "SELECT id, started_at, feature_set, table_name, data_file, file_size, \
+                file_modified_ns, contract_hash, contract_toml, query_sql, total_rows, passed \
+         FROM runs WHERE id = ?",
+        )
+        .bind(run_id)
+        .fetch_optional(&self.pool)
+        .await
+        .context("Loading run")?;
+
+        let Some(run) = run else {
+            return Ok(None);
+        };
+
+        let results = sqlx::query_as::<_, StoredResult>(
+            "SELECT r.id AS run_id, r.started_at AS ran_at, r.feature_set, f.feature, \
+                f.total_rows, f.null_count, f.null_ratio, f.max_null_ratio, \
+                f.out_of_bounds, f.passed, f.failures \
+         FROM feature_results f \
+         JOIN runs r ON r.id = f.run_id \
+         WHERE r.id = ? \
+         ORDER BY f.feature",
+        )
+        .bind(run_id)
+        .fetch_all(&self.pool)
+        .await
+        .context("Loading run results")?;
+
+        Ok(Some(RunDetail { run, results }))
     }
 }

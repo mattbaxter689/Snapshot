@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{net::SocketAddr, path::PathBuf};
 
 use clap::{Parser, Subcommand};
 
@@ -60,7 +60,7 @@ pub enum Command {
     },
     /// Serve an API to allow data to be accessed via API calls
     Serve {
-        #[arg(long)]
-        addr: String,
+        #[arg(long, default_value = "127.0.0.1:3000")]
+        addr: SocketAddr,
     },
 }
