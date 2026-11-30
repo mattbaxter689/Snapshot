@@ -86,7 +86,7 @@ async fn verify_sql(ctx: &SessionContext, sql: &str, expected: &[String]) -> Res
     Ok(())
 }
 
-/// Load, register, build, and verify. Any failur means nothing is shown or saved
+/// Load, register, build, and verify. Any failure means nothing is shown or saved
 async fn prepare(contract: &Path, file: &Path) -> Result<Prepared> {
     let Inputs {
         cfg, spec, hash, ..
