@@ -58,4 +58,9 @@ pub enum Command {
         #[arg(long, default_value_t = 20)]
         limit: i64,
     },
+    /// Serve an API to allow data to be accessed via API calls
+    Serve {
+        #[arg(long)]
+        addr: String,
+    },
 }

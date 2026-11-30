@@ -14,3 +14,4 @@ toml = "1"
 sha2 = "0.11.2"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "sqlite"] }
+axum = "0.8.9"
