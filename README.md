@@ -202,4 +202,14 @@ Errors are JSON, such as `{"error":"run 42 not found"}`. A missing run, or a fea
 - [ ] Add rig-core for a simple agentic approach to loading and reading contract information in the plan, or to create simple toml files for the contracts based on the data
 - [ ] Organize the API file into a crate and hold the information there to serve the API
 - [ ] Deploy via a simple docker compose file, employing postgres for the database rather than sqlite
+- [ ] Expose prometheus logging endpoint to enable dashboarding of application logs
+
+
+## Possible "Ultimate End-Goal Architecture"
+This is something that is purely a thought for now, and it does not actually fall into the scope for what I had for this project at first.
+This is merely a "next-level evolution" of the project that could take it to something beyond and more comparable to what a "production" version of this could look like. Again, this is me randomly thinking for out of scope updates and changes:
+- Use Azure Blob Storage to store both the data contract and the data. Users can specify the blob they want to use, and the app fetches it from there
+- Serve all requests via API, taking in the blob location as the place to look for the data
+- Store the plans for the data alongside a plans blob in storage
+- Use some Azure cloud DB instance to hold the data that we need for tool calls and other things
 
