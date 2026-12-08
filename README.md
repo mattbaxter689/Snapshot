@@ -206,10 +206,10 @@ Errors are JSON, such as `{"error":"run 42 not found"}`. A missing run, or a fea
 
 
 ## Possible "Ultimate End-Goal Architecture"
-This is something that is purely a thought for now, and it does not actually fall into the scope for what I had for this project at first.
-This is merely a "next-level evolution" of the project that could take it to something beyond and more comparable to what a "production" version of this could look like. Again, this is me randomly thinking for out of scope updates and changes:
-- Use Azure Blob Storage to store both the data contract and the data. Users can specify the blob they want to use, and the app fetches it from there
-- Serve all requests via API, taking in the blob location as the place to look for the data
-- Store the plans for the data alongside a plans blob in storage
-- Use some Azure cloud DB instance to hold the data that we need for tool calls and other things
-
+I've had a bit of a drive as of the last 48 hours to turn this project into something that may actually be a tangible product that can be used. Right now, it lives as a CLI, but I have plans for the following:
+- Utilize docker for self-hosted deployment of application across teams, ensuring data stays on your machine, and all contracts associated are self-contained
+- Utilize axum with proper authentication to host and maintain the contracts and data checks to run the service, along with plans
+- Turn the application into a full API based application to better expand across for teams to Utilize
+- Incorporate full contract versioning for the application
+- Implement the use of S3 to store the artifacts and data, enabling a lookup rather than transfer of data over http
+- Only include AI services when the project is at this completion point. Then we can observe the use of voice features and functionality to improve upon it, along with agentic features
