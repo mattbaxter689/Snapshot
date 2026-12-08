@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "snapshot",
+      "credentials": [
+        { "accessKey": "<your_access_key>", "secretKey": "<your_secret_key>" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
