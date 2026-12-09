@@ -3423,6 +3423,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "snapshot-api",
  "snapshot-core",
  "snapshot-store",
  "sqlx",

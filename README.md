@@ -213,3 +213,6 @@ I've had a bit of a drive as of the last 48 hours to turn this project into some
 - Incorporate full contract versioning for the application
 - Implement the use of S3 to store the artifacts and data, enabling a lookup rather than transfer of data over http
 - Only include AI services when the project is at this completion point. Then we can observe the use of voice features and functionality to improve upon it, along with agentic features
+
+# Remember:
+Add in the integration test for the workspace here.
