@@ -12,8 +12,14 @@ test crate:
 build crate:
     cargo build -p {{crate}}
 
+# Test the entire application
 test-space:
     cargo test --workspace
 
+# Build the entire application
 build-space:
     cargo build --workspace
+
+# Run a crate
+run crate *args:
+    cargo run -p {{crate}} -- {{args}}

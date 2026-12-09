@@ -69,16 +69,19 @@ pub async fn create_workspace_with_key(pool: &PgPool, name: &str) -> Result<(Wor
 /// Resolve a key to it's workspace. Ensure to record `last_used_at`
 /// In case of unknown or revoked keys, return None
 pub async fn authenticate(pool: &PgPool, plaintext: &str) -> Result<Option<Uuid>> {
-    sqlx::query_scalar(
-        "UPDATE api_keys SET last_used_at = now() \
-         WHERE key_hash = $1 and revoked_at IS NULL RETURNING workspace_id",
+    let hash = hash_key(plaintext);
+    sqlx::query_scalar::<_, Uuid>(
+        "UPDATE api_keys
+         SET last_used_at = now()
+         WHERE key_hash = $1
+           AND revoked_at IS NULL
+         RETURNING workspace_id",
     )
-    .bind(hash_key(&plaintext))
+    .bind(hash)
     .fetch_optional(pool)
     .await
     .context("Authenticating API key")
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

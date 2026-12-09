@@ -26,14 +26,12 @@ pub async fn require_key(
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
         .map(str::trim)
+        .filter(|token| !token.is_empty())
         .ok_or_else(ApiError::unauthorized)?;
-
     let workspace = api_keys::authenticate(&state.pg, token)
         .await?
-        .ok_or_else(ApiError::unauthorized)?;
+        .ok_or_else(|| ApiError::unauthorized())?;
 
-    // Attach the workspace id to the requests extensions
-    // Saves having to authenticate every request afterwards
     req.extensions_mut().insert(WorkspaceId(workspace));
     Ok(next.run(req).await)
 }

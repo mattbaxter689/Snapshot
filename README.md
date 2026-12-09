@@ -216,3 +216,5 @@ I've had a bit of a drive as of the last 48 hours to turn this project into some
 
 # Remember:
 Add in the integration test for the workspace here.
+
+- We should probably also have the CLI start a background or daemon process instead of the serve command running the server and listening on that port
