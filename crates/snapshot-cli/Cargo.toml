@@ -18,7 +18,7 @@ dotenvy = "0.15"
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-# snapshot-api = { path = "../snapshot-api" }
+snapshot-api = { path = "../snapshot-api" }
 snapshot-core = { path = "../snapshot-core" }
 snapshot-store = { path = "../snapshot-store" }
 sqlx.workspace = true
