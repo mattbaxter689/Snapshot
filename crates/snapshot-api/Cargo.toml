@@ -1,0 +1,16 @@
+[package]
+name = "snapshot-api"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+serde_json.workspace = true
+snapshot-store = { path = "../snapshot-store" }
+tokio.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
