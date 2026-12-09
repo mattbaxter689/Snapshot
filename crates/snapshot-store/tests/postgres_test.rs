@@ -1,4 +1,4 @@
-use snapshot::pg;
+use snapshot_store::pg;
 
 fn url() -> String {
     std::env::var("DATABASE_URL").expect("run: set -a; source .env; set +a")
@@ -26,7 +26,7 @@ async fn migrations_apply_and_are_idempotent() {
 
     let found: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) from information_schema.tables \
-        WHERE table_schema = 'public' AND table_name = ANY($1)",
+         WHERE table_schema = 'public' AND table_name = ANY($1)",
     )
     .bind(&expected)
     .fetch_one(&pool)

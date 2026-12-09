@@ -1,0 +1,10 @@
+[package]
+name = "snapshot-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+datafusion.workspace = true
+serde.workspace = true
+toml.workspace = true

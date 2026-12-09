@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use sqlx::PgPool;
+pub use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
 // Connect to mostgres and update schema
@@ -22,8 +22,14 @@ pub async fn connect(database_url: &str) -> Result<PgPool> {
 }
 
 pub async fn migrate(pool: &PgPool) -> Result<()> {
-    sqlx::migrate!("./migrations_pg")
+    sqlx::migrate!("./migrations")
         .run(pool)
         .await
         .context("Running Postgres migrations")
+}
+
+// Liveness prob for /v1/ready
+pub async fn ping(pool: &PgPool) -> Result<()> {
+    sqlx::query("SELECT 1").execute(pool).await?;
+    Ok(())
 }

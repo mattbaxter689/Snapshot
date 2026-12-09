@@ -2,7 +2,7 @@ use std::{fs, path::PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use crate::plan::Plan;
+use snapshot_core::plan::Plan;
 
 pub struct PlanCache {
     dir: PathBuf,

@@ -5,10 +5,10 @@ use comfy_table::presets::UTF8_FULL;
 use comfy_table::{Attribute, Cell, CellAlignment, Color, ContentArrangement, Table};
 
 use crate::command::FeatureResult;
-use crate::config::feature_config::{FeatureRule, FeatureSetConfig};
-use crate::config::table_spec::TableSpec;
 use crate::db::StoredResult;
-use crate::plan::Plan;
+use snapshot_core::config::feature_config::{FeatureRule, FeatureSetConfig};
+use snapshot_core::config::table_spec::TableSpec;
+use snapshot_core::plan::Plan;
 
 fn new_table(arrangement: ContentArrangement) -> Table {
     let mut t = Table::new();

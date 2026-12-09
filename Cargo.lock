@@ -3398,24 +3398,62 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "199905e6153d6405f9728fe44daace35f8f837bbf830bb6e85fbd5828709a886"
 
 [[package]]
-name = "snapshot"
+name = "snapshot-api"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
- "bytes",
- "chrono",
+ "serde_json",
+ "snapshot-store",
+ "tokio",
+ "tower",
+ "uuid",
+]
+
+[[package]]
+name = "snapshot-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
  "clap",
  "comfy-table",
+ "datafusion",
+ "dotenvy",
+ "serde",
+ "serde_json",
+ "sha2",
+ "snapshot-api",
+ "snapshot-core",
+ "snapshot-store",
+ "sqlx",
+ "tokio",
+]
+
+[[package]]
+name = "snapshot-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "datafusion",
+ "serde",
+ "toml",
+]
+
+[[package]]
+name = "snapshot-store"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "chrono",
  "datafusion",
  "futures",
  "object_store",
  "serde",
- "serde_json",
  "sha2",
  "sqlx",
  "tokio",
- "toml",
  "url",
  "uuid",
 ]

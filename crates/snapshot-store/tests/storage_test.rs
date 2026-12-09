@@ -1,7 +1,7 @@
 use bytes::Bytes;
 use datafusion::prelude::{ParquetReadOptions, SessionContext};
-use snapshot::app_config::AppConfig;
-use snapshot::storage::{Keys, Storage};
+use snapshot_store::app_config::AppConfig;
+use snapshot_store::storage::{Keys, Storage};
 
 fn storage() -> Storage {
     let cfg = AppConfig::from_env()
@@ -48,7 +48,12 @@ async fn datafusion_can_query_parquet_straight_from_s3() {
     );
     s.put(
         &key,
-        std::fs::read("sample_data/batch_1.parquet").unwrap().into(),
+        std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../sample_data/batch_1.parquet"
+        ))
+        .unwrap()
+        .into(),
     )
     .await
     .unwrap();

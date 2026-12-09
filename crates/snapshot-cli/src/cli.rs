@@ -61,6 +61,22 @@ pub enum Command {
     /// Serve an API to allow data to be accessed via API calls
     Serve {
         #[arg(long, default_value = "127.0.0.1:3000")]
+        addr: Option<SocketAddr>,
+    },
+    /// Serve the old read-only API over the SQLite database (removed in stage 7)
+    ServeLegacy {
+        #[arg(long, default_value = "127.0.0.1:3000")]
         addr: SocketAddr,
     },
+    /// Administration against Postgres
+    Admin {
+        #[command(subcommand)]
+        command: AdminCommand,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum AdminCommand {
+    /// Create a workspace and its first API key (the key is printed once)
+    CreateWorkspace { name: String },
 }

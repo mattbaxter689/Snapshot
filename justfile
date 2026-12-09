@@ -4,18 +4,22 @@ set dotenv-load := true
 infra:
     docker compose up -d
 
-# test database idempotency for postgres
-[group('startup-tests')]
-pg_test:
-    cargo test --test postgres_test
+# Test a specific crate
+test crate:
+    cargo test -p {{crate}}
 
-# test the storage roundtrip and loading to datafusion
-[group('startup-tests')]
-storage_test:
-    cargo test --test storage_test
+# build a specific crate
+build crate:
+    cargo build -p {{crate}}
 
-# The orchestrator for the startup tests
-[group('startup-tests')]
-test_startup:
-    pg_test
-    storage_test
+# Test the entire application
+test-space:
+    cargo test --workspace
+
+# Build the entire application
+build-space:
+    cargo build --workspace
+
+# Run a crate
+run crate *args:
+    cargo run -p {{crate}} -- {{args}}
