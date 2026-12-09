@@ -1,9 +1,13 @@
-[package]
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
 name = "snapshot"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[workspace.dependencies]
 datafusion = "55.3.0"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

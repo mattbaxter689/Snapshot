@@ -1,0 +1,26 @@
+[package]
+name = "snapshot-cli"
+version.workspace = true
+edition.workspace = true
+
+# The binary keeps its old name, so `target/release/snapshot` and CI still work.
+[[bin]]
+name = "snapshot"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+clap.workspace = true
+comfy-table.workspace = true
+datafusion.workspace = true
+dotenvy = "0.15"
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+# snapshot-api = { path = "../snapshot-api" }
+snapshot-core = { path = "../snapshot-core" }
+snapshot-store = { path = "../snapshot-store" }
+sqlx.workspace = true
+tokio.workspace = true
+

@@ -9,11 +9,11 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::cache::PlanCache;
-use crate::config::feature_config::FeatureSetConfig;
-use crate::config::table_spec::TableSpec;
 use crate::db::{Db, RunRecord};
-use crate::plan::{Plan, TOTAL_ROWS, has_bounds, nulls_col, oob_col};
 use crate::report;
+use snapshot_core::config::feature_config::FeatureSetConfig;
+use snapshot_core::config::table_spec::TableSpec;
+use snapshot_core::plan::{Plan, TOTAL_ROWS, has_bounds, nulls_col, oob_col};
 
 /// One flat row per feature, ready to store
 #[derive(Debug, Clone, Serialize)]

@@ -1,7 +1,7 @@
 use bytes::Bytes;
 use datafusion::prelude::{ParquetReadOptions, SessionContext};
-use snapshot::app_config::AppConfig;
-use snapshot::storage::{Keys, Storage};
+use snapshot_store::app_config::AppConfig;
+use snapshot_store::storage::{Keys, Storage};
 
 fn storage() -> Storage {
     let cfg = AppConfig::from_env()

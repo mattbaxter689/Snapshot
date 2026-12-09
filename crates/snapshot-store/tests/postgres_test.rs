@@ -1,4 +1,4 @@
-use snapshot::pg;
+use snapshot_store::pg;
 
 fn url() -> String {
     std::env::var("DATABASE_URL").expect("run: set -a; source .env; set +a")
