@@ -4,5 +4,10 @@ set dotenv-load := true
 infra:
     docker compose up -d
 
+# Test a specific crate
 test crate:
     cargo test -p {{crate}}
+
+# build a specific crate
+build crate:
+    cargo build -p {{crate}}

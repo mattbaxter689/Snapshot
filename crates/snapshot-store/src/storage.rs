@@ -98,6 +98,13 @@ impl Storage {
         Ok(metas.into_iter().map(|m| m.location.to_string()).collect())
     }
 
+    pub async fn ping(&self) -> Result<()> {
+        let prefix = Path::from("_ready");
+        let mut stream = self.store.list(Some(&prefix));
+        stream.try_next().await.context("S3 is not reachable")?;
+        Ok(())
+    }
+
     /// Make `s3://<bucket>/...` readable from a DataFusion session
     pub async fn register(&self, ctx: &SessionContext) -> Result<()> {
         let url = Url::parse(&format!("s3://{}", self.bucket))?;

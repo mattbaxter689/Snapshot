@@ -27,3 +27,9 @@ pub async fn migrate(pool: &PgPool) -> Result<()> {
         .await
         .context("Running Postgres migrations")
 }
+
+// Liveness prob for /v1/ready
+pub async fn ping(pool: &PgPool) -> Result<()> {
+    sqlx::query("SELECT 1").execute(pool).await?;
+    Ok(())
+}
