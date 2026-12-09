@@ -2,14 +2,15 @@ use std::net::SocketAddr;
 
 use anyhow::{Context, Result};
 use axum::Router;
+use axum::middleware::from_fn_with_state;
 use axum::routing::get;
-
-use crate::state::AppState;
 
 pub mod auth;
 pub mod error;
 pub mod routes;
 pub mod state;
+
+pub use crate::state::AppState;
 
 /// Everything lives under the /v1 nest
 pub fn router(state: AppState) -> Router {
@@ -17,7 +18,13 @@ pub fn router(state: AppState) -> Router {
         .route("/health", get(routes::health::health))
         .route("/ready", get(routes::health::ready));
 
-    Router::new().nest("v1", open).with_state(state)
+    let authed = Router::new()
+        .route("/whoami", get(routes::whoami::whoami))
+        .route_layer(from_fn_with_state(state.clone(), auth::require_key));
+
+    Router::new()
+        .nest("/v1", open.merge(authed))
+        .with_state(state)
 }
 
 pub async fn serve(state: AppState, addr: SocketAddr) -> Result<()> {
