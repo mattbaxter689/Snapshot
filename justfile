@@ -11,3 +11,9 @@ test crate:
 # build a specific crate
 build crate:
     cargo build -p {{crate}}
+
+test-space:
+    cargo test --workspace
+
+build-space:
+    cargo build --workspace
