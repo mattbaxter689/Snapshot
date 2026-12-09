@@ -48,7 +48,12 @@ async fn datafusion_can_query_parquet_straight_from_s3() {
     );
     s.put(
         &key,
-        std::fs::read("sample_data/batch_1.parquet").unwrap().into(),
+        std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../sample_data/batch_1.parquet"
+        ))
+        .unwrap()
+        .into(),
     )
     .await
     .unwrap();
