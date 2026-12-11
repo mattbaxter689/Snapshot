@@ -3437,6 +3437,7 @@ dependencies = [
  "anyhow",
  "datafusion",
  "serde",
+ "sha2",
  "toml",
 ]
 
@@ -3453,6 +3454,7 @@ dependencies = [
  "serde",
  "sha2",
  "sqlx",
+ "thiserror",
  "tokio",
  "url",
  "uuid",
