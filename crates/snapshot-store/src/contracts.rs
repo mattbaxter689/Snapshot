@@ -11,7 +11,7 @@ pub struct Contract {
     pub workspace_id: Uuid,
     pub name: String,
     pub description: Option<String>,
-    pub latest_version: i64,
+    pub latest_version: i32,
     pub created_at: DateTime<Utc>,
     pub deleted_at: Option<DateTime<Utc>>,
 }
@@ -20,7 +20,7 @@ pub struct Contract {
 pub struct ContractVersion {
     pub id: Uuid,
     pub contract_id: Uuid,
-    pub version: i64,
+    pub version: i32,
     pub body: String,
     pub body_hash: String,
     pub s3_key: Option<String>,
@@ -35,7 +35,8 @@ pub struct VersionSummary {
 }
 
 impl Contract {
-    pub const COLS: &str = "id, name, description, latest_version, created_at";
+    pub const COLS: &str =
+        "id, workspace_id, name, description, latest_version, created_at, deleted_at";
 }
 
 impl ContractVersion {
@@ -135,13 +136,12 @@ pub async fn get_version(
     id: Uuid,
     version: Option<i32>,
 ) -> StoreResult<ContractVersion> {
-    sqlx::query_as::<_, ContractVersion>(AssertSqlSafe(format!(
-        "SELECT {} \
+    sqlx::query_as::<_, ContractVersion>(
+        "SELECT v.id, v.contract_id, v.version, v.body, v.body_hash, v.s3_key, v.created_at \
          FROM contract_versions v JOIN contracts c ON c.id = v.contract_id \
          WHERE c.id = $1 AND c.workspace_id = $2 AND c.deleted_at IS NULL \
            AND v.version = COALESCE($3, c.latest_version)",
-        ContractVersion::COLS
-    )))
+    )
     .bind(id)
     .bind(workspace)
     .bind(version)
@@ -159,8 +159,8 @@ pub async fn list_versions(
     get(pool, workspace, id).await?;
     Ok(sqlx::query_as::<_, VersionSummary>(
         "
-            SELECT verion, body_hash, created_at FROM contract_versions \
-             WHERE contract_id = $1 ORDER BY version",
+        SELECT version, body_hash, created_at FROM contract_versions \
+         WHERE contract_id = $1 ORDER BY version",
     )
     .bind(id)
     .fetch_all(pool)

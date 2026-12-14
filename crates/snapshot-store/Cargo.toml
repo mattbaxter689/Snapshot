@@ -17,4 +17,3 @@ tokio.workspace = true
 url.workspace = true
 uuid.workspace = true
 thiserror.workspace = true
-
