@@ -11,6 +11,8 @@ pub enum StoreError {
     Other(#[from] anyhow::Error),
 }
 
+pub type StoreResult<T> = Result<T, StoreError>;
+
 impl StoreError {
     pub fn not_found(what: &str) -> Self {
         Self::NotFound(format!("{what} not found"))
