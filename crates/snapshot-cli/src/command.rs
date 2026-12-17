@@ -6,7 +6,6 @@ use datafusion::arrow::array::{Array, AsArray, RecordBatch};
 use datafusion::arrow::datatypes::Int64Type;
 use datafusion::prelude::SessionContext;
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 
 use crate::cache::PlanCache;
 use crate::db::{Db, RunRecord};
@@ -48,10 +47,7 @@ struct Inputs {
 fn load_inputs(contract: &Path, file: &Path) -> Result<Inputs> {
     let text = fs::read_to_string(contract)
         .with_context(|| format!("Reading contract {}", contract.display()))?;
-    let hash: String = Sha256::digest(text.as_bytes())
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let hash = snapshot_core::contract::hash(&text);
     let cfg = FeatureSetConfig::from_toml(&text)
         .with_context(|| format!("in config {}", contract.display()))?;
     let spec = TableSpec::new(&cfg, PathBuf::from(file))?;

@@ -4,3 +4,5 @@ snapshot.db
 NOTES.MD
 *.env
 s3.json
+./target
+

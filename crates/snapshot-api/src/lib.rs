@@ -3,7 +3,7 @@ use std::net::SocketAddr;
 use anyhow::{Context, Result};
 use axum::Router;
 use axum::middleware::from_fn_with_state;
-use axum::routing::get;
+use axum::routing::{get, post, put};
 
 pub mod auth;
 pub mod error;
@@ -20,6 +20,24 @@ pub fn router(state: AppState) -> Router {
 
     let authed = Router::new()
         .route("/whoami", get(routes::whoami::whoami))
+        .route(
+            "/contracts",
+            post(routes::contracts::create_contract).get(routes::contracts::list_contracts),
+        )
+        .route(
+            "/contracts/{id}",
+            get(routes::contracts::get_contract)
+                .put(routes::contracts::update_contract)
+                .delete(routes::contracts::delete_contract),
+        )
+        .route(
+            "/contracts/{id}/versions",
+            get(routes::contracts::list_versions),
+        )
+        .route(
+            "/contracts/{id}/datasets/{dataset_id}",
+            put(routes::contracts::link_dataset).delete(routes::contracts::unlink_dataset),
+        )
         .route_layer(from_fn_with_state(state.clone(), auth::require_key));
 
     Router::new()

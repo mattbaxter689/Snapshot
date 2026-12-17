@@ -23,3 +23,7 @@ build-space:
 # Run a crate
 run crate *args:
     cargo run -p {{crate}} -- {{args}}
+
+# Run a single test for a crate
+run-test crate *args:
+    cargo test -p {{crate}} {{args}}

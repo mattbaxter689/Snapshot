@@ -2,6 +2,7 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
+use snapshot_store::error::StoreError;
 
 /// Every error the API returns has the shap `{ "error": { "code", "message" } }`
 pub struct ApiError {
@@ -43,15 +44,25 @@ impl ApiError {
 
 /// Any anhow-compatible error becomes a 500 for server side.
 /// Details of error only go to server side, not client
-impl<E: Into<anyhow::Error>> From<E> for ApiError {
-    fn from(value: E) -> Self {
-        let err: anyhow::Error = value.into();
-        eprintln!("API error: {err:#}");
+impl From<anyhow::Error> for ApiError {
+    fn from(err: anyhow::Error) -> Self {
+        eprintln!("API Error:{err:#}");
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,
             "internal",
             "internal error",
         )
+    }
+}
+
+/// The data layer's typed errors map to the matching HTTP status
+impl From<StoreError> for ApiError {
+    fn from(err: StoreError) -> Self {
+        match err {
+            StoreError::NotFound(message) => Self::not_found(message),
+            StoreError::Conflict(message) => Self::conflict(message),
+            StoreError::Other(err) => Self::from(err),
+        }
     }
 }
 
