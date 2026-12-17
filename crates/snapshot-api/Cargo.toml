@@ -6,7 +6,11 @@ edition.workspace = true
 [dependencies]
 anyhow.workspace = true
 axum.workspace = true
+bytes.workspace = true
+object_store.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+snapshot-core = { path = "../snapshot-core" }
 snapshot-store = { path = "../snapshot-store" }
 tokio.workspace = true
 uuid.workspace = true
