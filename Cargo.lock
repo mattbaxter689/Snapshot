@@ -3403,7 +3403,11 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "bytes",
+ "object_store",
+ "serde",
  "serde_json",
+ "snapshot-core",
  "snapshot-store",
  "tokio",
  "tower",
